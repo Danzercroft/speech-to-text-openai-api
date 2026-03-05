@@ -60,9 +60,9 @@ def transcribe_large_file(file_path):
             # Обработка сегментов с учетом смещения времени
             if hasattr(transcript, 'segments'):
                 for segment in transcript.segments:
-                    start_time = segment.start + time_offset
-                    end_time = segment.end + time_offset
-                    text = segment.text.strip()
+                    start_time = (segment.get('start') if isinstance(segment, dict) else segment.start) + time_offset
+                    end_time = (segment.get('end') if isinstance(segment, dict) else segment.end) + time_offset
+                    text = (segment.get('text') if isinstance(segment, dict) else segment.text).strip()
                     full_transcript.append(f"[{format_time(start_time)} - {format_time(end_time)}] {text}")
             else:
                 # Fallback если сегментов нет
@@ -106,9 +106,9 @@ def transcribe_audio(audio_file_path):
         formatted_result = []
         if hasattr(transcript, 'segments'):
             for segment in transcript.segments:
-                start_time = segment.start
-                end_time = segment.end
-                text = segment.text.strip()
+                start_time = segment.get('start') if isinstance(segment, dict) else segment.start
+                end_time = segment.get('end') if isinstance(segment, dict) else segment.end
+                text = (segment.get('text') if isinstance(segment, dict) else segment.text).strip()
                 formatted_result.append(f"[{format_time(start_time)} - {format_time(end_time)}] {text}")
             return "\n".join(formatted_result)
         else:
