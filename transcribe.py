@@ -41,21 +41,32 @@ def transcribe_large_file(file_path):
     for i, chunk in enumerate(chunks):
         chunk_name = f"temp_chunk_{i}.mp3"
         print(f"Обработка части {i+1} из {len(chunks)}...")
+        max_retries = 5
         
         # Смещение времени для текущего чанка в секундах
         time_offset = (i * chunk_length_ms) / 1000.0
         
         try:
             chunk.export(chunk_name, format="mp3")
-            
-            with open(chunk_name, "rb") as audio_file:
-                transcript = client.audio.transcriptions.create(
-                    model="whisper-1", 
-                    file=audio_file,
-                    language="ru",
-                    response_format="verbose_json",
-                    timestamp_granularities=["segment"]
-                )
+
+            for attempt in range(max_retries + 1):
+                try:
+                    with open(chunk_name, "rb") as audio_file:
+                        transcript = client.audio.transcriptions.create(
+                            model="whisper-1",
+                            file=audio_file,
+                            language="ru",
+                            response_format="verbose_json",
+                            timestamp_granularities=["segment"]
+                        )
+                    break
+                except Exception as e:
+                    if getattr(e, "status_code", None) != 500 or attempt == max_retries:
+                        raise
+                    print(
+                        f"Ошибка 500 для части {i+1}. "
+                        f"Повторная попытка {attempt + 1} из {max_retries}..."
+                    )
             
             # Обработка сегментов с учетом смещения времени
             if hasattr(transcript, 'segments'):
